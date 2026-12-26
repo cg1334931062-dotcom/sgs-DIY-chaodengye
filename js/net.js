@@ -60,7 +60,7 @@ function patch(G, d) {
 
 /* ---------- 询问和回答 ---------- */
 /* 询问发给被问的人：选项是他本来就该看到的 */
-const packAsk = r => ({t: r.t, title: r.title, d: r.d, tag: r.tag, min: r.min, max: r.max, opt: !!r.opt, opts: r.opts, list: r.list && pack(r.list), eq: r.eq && pack(r.eq), hand: r.hand, order: r.order, kin: r.kin, n: r.n, who: r.who && pack(r.who)});
+const packAsk = r => ({t: r.t, title: r.title, d: r.d, tag: r.tag, min: r.min, max: r.max, opt: !!r.opt, opts: r.opts, list: r.list && pack(r.list), eq: r.eq && pack(r.eq), hand: r.hand, order: r.order, kin: r.kin, by: r.by, n: r.n, who: r.who && pack(r.who)});
 const packAnswer = (r, a) => a === null || a === undefined ? null : r.t === 'cards' ? a.map(c => c.id) : r.t === 'targets' ? a.map(p => p.i) : r.t === 'pick' ? (r.n ? a.map(c => c === 'hand' ? c : c.id) : a === 'hand' ? a : a.id) : r.t === 'play' && !a.end ? {card: a.card && a.card.id, skill: a.skill, cards: (a.cards || []).map(c => c.id), targets: (a.targets || []).map(p => p.i)} : a;
 /* 服务器核对回答，不合规则就返回 undefined。a 是对方发来的，什么都可能有 */
 function readAnswer(G, p, r, a) {

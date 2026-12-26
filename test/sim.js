@@ -11,7 +11,7 @@ require('../js/engine.js'); require('../js/heroes.js'); require('../js/think.js'
     side[G.over.side] = (side[G.over.side] || 0) + 1; R += G.round; long = Math.max(long, G.round);
     for (const p of G.ps) { const h = H[p.n] = H[p.n] || {n: 0, w: 0, d: 0}; h.n++; h.w += G.won(p) ? 1 : 0; h.d += p.dealt; if (!p.alive) dead2++; }
   }
-  function check(G) { const l = [...G.deck, ...G.disc]; for (const p of G.ps) l.push(...G.zone(p), ...G.piles(p));
+  function check(G) { const l = [...G.deck, ...G.disc, ...G.out]; for (const p of G.ps) l.push(...G.zone(p), ...G.piles(p));
     const n = CD.makeDeck().length, u = new Set(l.map(c => c.id)); if (l.length !== n || u.size !== n) throw Error(`牌数不对 ${l.length}/${u.size}/${n} 第${G.turnNo}回合\n` + G.logs.slice(-12).map(x => x.s).join('\n')); }
   console.log('胜方', JSON.stringify(side), '平均轮数', (R / N).toFixed(1), '最长', long, '每局出局', (dead2 / N).toFixed(1), '失败', fail.length); fail.slice(0, 4).forEach(f => console.log(f));
   console.table(Object.entries(H).map(([n, h]) => ({n, 胜率: +(h.w / h.n * 100).toFixed(1), 场均伤害: +(h.d / h.n).toFixed(2)})).sort((a, b) => b.胜率 - a.胜率)); console.log(use);
