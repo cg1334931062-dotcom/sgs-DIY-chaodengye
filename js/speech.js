@@ -9,12 +9,14 @@ const has = (k, n) => !!(L && L[k] && L[k].some(x => x[0] === n));
 const PICK = {
   忘忧: x => /移去/.test(x) ? 2 : 1, 霸王: x => /波及/.test(x) ? 2 : 1, 神魔: x => /暗影/.test(x) ? 2 : 1, 天地: x => /反击/.test(x) ? 2 : 1, 心无: x => /成功/.test(x) ? 2 : /失败/.test(x) ? 3 : 1, 长恨: x => /放灯/.test(x) ? 2 : 1,
   无悔: x => /失败/.test(x) ? 2 : 1, 潜游: x => /移去/.test(x) ? 2 : 1, 藏形: x => /“火”/.test(x) ? 1 : /“水”/.test(x) ? 2 : 3, 死吻: x => /伤害/.test(x) ? 1 : 2, 归尘: x => /获得/.test(x) ? 2 : /落尽/.test(x) ? 3 : 1,
-  秘影: x => /收回/.test(x) ? 2 : 1, 火炮: x => /亮出/.test(x) ? 2 : 1, 火力: x => /背水/.test(x) ? 3 : /弃掉/.test(x) ? 2 : 1};
+  秘影: x => /收回/.test(x) ? 2 : 1, 火炮: x => /亮出/.test(x) ? 2 : 1, 火力: x => /背水/.test(x) ? 3 : /弃掉/.test(x) ? 2 : 1,
+  二天: x => /下一张/.test(x) ? 2 : 1, 忍蜂: x => /不再是目标/.test(x) ? 3 : /移去/.test(x) ? 2 : 1, 扶桑: x => /交给/.test(x) ? 2 : /获得/.test(x) ? 3 : 1};
 const SUB = {'月光·弦月': 1, '月光·赤月': 2, '梦蝶·阳': 1, '梦蝶·阴': 2};
 let owner = null;
 const own = n => { if (!owner) { owner = {}; for (const h of Object.values(CD.HEROES)) for (const s of h.skills) owner[s.n] ||= [h.id, s.id]; } return owner[n.split('·')[0]]; };
 const next = (k, id) => { const l = L && L[k] ? L[k].filter(x => x[0].startsWith(id + '-')) : []; if (!l.length) return ''; const i = turn[k + id] = ((turn[k + id] ?? -1) + 1) % l.length; return `${k}/${l[i][0]}`; };
-function skillLine(n, txt = '') { const o = own(n); if (!o) return ''; const i = SUB[n] || PICK[n]?.(txt || ''); return i && has(o[0], `${o[1]}-${i}`) ? `${o[0]}/${o[1]}-${i}` : next(...o); }
+/* 同族几个人共用一个技能时，谁发动就用谁的声音 */
+function skillLine(n, txt = '', p = null) { let o = own(n); if (!o) return ''; const s = p && !p.veil && p.h.skills.find(s => s.n === n); if (s && has(p.h.id, s.id + '-1')) o = [p.h.id, s.id]; const i = SUB[n] || PICK[n]?.(txt || ''); return i && has(o[0], `${o[1]}-${i}`) ? `${o[0]}/${o[1]}-${i}` : next(...o); }
 /* 隔一阵才说一次的话：平时不弹发动提示的技能、受伤的叫声 */
 const rest = (k, s) => { const t = clock(); if (t - (last.get(k) ?? -99) < s) return false; last.set(k, t); return true; };
 const quiet = (p, n) => { const s = own(n); return !p.veil && s && p.h.id === s[0] && p.sk.some(x => x.n === n) && rest('sk' + n, 24); };
@@ -25,11 +27,13 @@ function score(e, me) {
   switch (e.t) {
     case 'use': { const k = e.kind; if (!e.resp) act = {k, p}; if (CD.KINDS[k].type === 'e') return null;
       if (k === 'clear' && e.c && e.c.k !== 'clear' && quiet(p, '当千')) return [3, [skillLine('当千')]];
+      if (k === 'blaze' && e.c?.k === 'hit' && quiet(p, '花蝶')) return [3, [skillLine('花蝶')]];
       if (k === 'hit') { if (e.c && CD.KINDS[e.c.k].type === 'e' && quiet(p, '馀晖')) return [3, [skillLine('馀晖')]]; for (const n of ['辉耀', '驾风']) if (!e.resp && quiet(p, n)) return [3, [skillLine(n)]]; if (!e.resp && !p.eq.w && !p.ban.w && quiet(p, '雌雄')) return [3, [skillLine('雌雄')]];
         const nat = e.c && e.c.nat; return [2, [nat === 'F' ? c('hit-fire') : nat === 'T' ? c('hit-thunder') : next(S, 'hit').replace(/hit-(fire|thunder)$/, 'hit-1')]]; }
       if (!e.resp && k !== 'clear' && quiet(p, '惊鸿')) return [3, [skillLine('惊鸿')]]; return [2, [c(k)]]; }
     case 'equip': return [2, [c(e.c.k)]];
-    case 'skill': return [3, [skillLine(e.n, e.txt)]];
+    case 'skill': return [3, [skillLine(e.n, e.txt, p)]];
+    case 'note': return e.n === '二天' && /下一张/.test(e.txt) && quiet(p, '二天') ? [3, [skillLine('二天', e.txt)]] : null;
     case 'debut': return [3, [`${p.h.id}/enter`]];
     case 'gift': return [2, [c('gift')]];
     case 'bane': return [2, [c('poison')]];

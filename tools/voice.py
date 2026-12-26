@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """把录好的台词合成每人一个 mp3，并写出 js/lines.js（台词、在文件里的位置）。
-用法：python3 tools/voice.py 录音目录 台词清单.json   需要 ffmpeg、numpy、soundfile
+用法：python3 tools/voice.py 录音目录 台词清单.json [角色id..]   需要 ffmpeg、numpy、soundfile
+写了角色 id 就只重做这几个，其他人的录音和位置照旧
 清单每条是 {file: "axu-reel-1.wav", scene, text}；文件名 = 角色 id（或 m 男声、f 女声、n 旁白）-台词名"""
-import sys, os, json, subprocess, tempfile, hashlib, numpy as np, soundfile as sf
+import sys, os, re, json, subprocess, tempfile, hashlib, numpy as np, soundfile as sf
 SR, GAP, RATE = 24000, .25, '56k'
 os.chdir(os.path.dirname(os.path.abspath(__file__)) + '/..'); raw, lst = sys.argv[1], json.load(open(sys.argv[2], encoding='utf-8'))
 def clean(p):
@@ -16,7 +17,12 @@ def clean(p):
 by, out, ver = {}, {}, {}
 for x in lst: k, n = x['file'][:-4].split('-', 1); by.setdefault(k, []).append((n, x))
 os.makedirs('voice', exist_ok=True)
+only, old, oldv = sys.argv[3:], {}, {}
+if only:
+    t = open('js/lines.js', encoding='utf-8').read(); old = {m[1]: json.loads(m[2]) for m in re.finditer(r'^(\w+):(\[\[.*\]\]),?$', t, re.M)}; oldv = json.loads(re.search(r'CD\.LINEV = (\{.*\});', t)[1])
 for k, l in by.items():
+    if only and k not in only:
+        assert [r[:3] for r in old[k]] == [[n, x['scene'], x['text']] for n, x in l], f'{k} 的台词改过，要一起重做'; out[k], ver[k] = old[k], oldv[k]; continue
     at, buf, rows = GAP, [np.zeros(int(GAP * SR), 'f')], []
     for n, x in l:
         y = clean(f"{raw}/{x['file']}"); rows.append([n, x['scene'], x['text'], round(at - .03, 3), round(len(y) / SR + .08, 3)]); buf += [y, np.zeros(int(GAP * SR), 'f')]; at += len(y) / SR + int(GAP * SR) / SR
