@@ -6,7 +6,7 @@ const CD = root.CD, num = CD.num;
 /* turns 往后看几个回合；plan 每步是 [每个行动累计试几遍, 留下几个行动]；least 至少试过几遍才改主意；ms 最多想多久，慢手机到时间就用已有的结果 */
 CD.THINK = {turns: 3, plan: [[8, 4], [24, 1]], least: 5, ms: 900};
 /* 放在角色身上、正面朝上的牌（其余的一律当看不到）。加新技能时，正面朝上的要登记在这里 */
-const OPEN = CD.OPEN = new Set(['needle', 'joy', 'yin', 'sand', 'stars']);
+const OPEN = CD.OPEN = new Set(['needle', 'joy', 'yin', 'sand', 'stars', 'bees']);
 const isCard = x => !!x && typeof x === 'object' && x.id !== undefined && x.h > 0 && !!CD.KINDS[x.k], team = r => r === 'guard' ? 'keeper' : r;
 
 /* ---------- 复制一局 ---------- */

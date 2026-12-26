@@ -88,7 +88,7 @@ def new(title):
 
 def add(no):
     s = spec(no); D = heroes(); H = D['H']; bad = []
-    ids = {k['id'] for h in H.values() for k in h['skills']}
+    ids = {k['id'] for h in H.values() for k in h['skills']}; clan = {k['id'] for k in s['技能'] if k['标签'] == '宗族技'}  # 宗族技几个人共用一个 id
     if not re.fullmatch(r'[a-z]+', s['id']): bad.append('id 要用小写拼音')
     if s['id'] in H: bad.append(f"id {s['id']} 已存在")
     for h in H.values():
@@ -100,7 +100,7 @@ def add(no):
     if not 1 <= s['体力'] <= (s['上限'] or 9): bad.append('体力、上限没填对')
     if not s['技能'] or not s['技能'][0]['原文']: bad.append('技能没填')
     for k in s['技能']:
-        if not re.fullmatch(r'[a-zA-Z]+', k['id']) or k['id'] in ids: bad.append(f"技能 id「{k['id']}」没填或重复")
+        if not re.fullmatch(r'[a-zA-Z]+', k['id']) or k['id'] in ids - clan: bad.append(f"技能 id「{k['id']}」没填或重复")
         ids.add(k['id'])
         if not k['标签']: bad.append(f"「{k['名']}」没填标签")
         for x in re.findall(r'【([^】]+)】', convert(k['原文'])):
