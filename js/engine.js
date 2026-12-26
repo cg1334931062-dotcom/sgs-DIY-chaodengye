@@ -551,7 +551,7 @@ class Game {
   async after(p) {
     if (!p.alive || this.over) return;
     this.phase('drop'); let n = 0; if (!this.any(p, 'noDiscard')) await this.each(p, 'preDiscard'); if (!p.alive || this.over) return; this.inDiscard = true; if (!this.any(p, 'noDiscard')) { n = Math.max(0, p.hand.length - this.handLimit(p)); if (n) await this.discard(p, await this.chooseCards(p, {title: `手牌超过上限，弃 ${n} 张`, list: p.hand, min: n, max: n, ai: () => this.cheap(p, p.hand).slice(0, n)})); }
-    this.inDiscard = false; if (!p.alive || this.over) return; await this.each(p, 'afterDiscard', n); if (!p.alive || this.over) return; if (p.t.dropped && !this.any(p, 'noDiscard')) await this.all('seeDrop', p, p.t.dropped); if (!p.alive || this.over) return;
+    this.inDiscard = false; if (!p.alive || this.over) return; await this.each(p, 'afterDiscard', n); if (!p.alive || this.over) return; const cs = p.t.dropped; delete p.t.dropped; /* 之后可能洗牌，别再记着这几张 */ if (cs && !this.any(p, 'noDiscard')) await this.all('seeDrop', p, cs); if (!p.alive || this.over) return;
     // 回合结束阶段：先是“结束阶段”的技能，再是“回合结束时”的技能
     this.phase('finish'); await this.ev('phase'); await this.each(p, 'end'); if (!p.alive || this.over) return; await this.all('turnEnd', p);
   }
